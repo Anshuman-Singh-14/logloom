@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "logloom"
+description = "Structured logging for Python and JavaScript, with channels, separate files, redaction and system vitals."
+readme = "README.md"
+requires-python = ">=3.9"
+license = "MIT"
+license-files = ["LICENSE"]
+dependencies = []
+dynamic = ["version"]
+
+[project.optional-dependencies]
+vitals = ["psutil>=5.9"]
+
+[tool.setuptools.dynamic]
+version = { attr = "logloom._version.__version__" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
