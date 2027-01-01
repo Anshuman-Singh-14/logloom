@@ -1,12 +1,12 @@
 """Merge and filter jsonl logs:  python -m logloom logs --level warning"""
 
 import argparse
-import json
 import sys
 from pathlib import Path
 
 from .formatters import FORMATTERS, get_formatter
 from .levels import LEVELS
+from .reader import read_logs
 
 
 def main() -> int:
@@ -21,33 +21,15 @@ def main() -> int:
     parser.add_argument("-n", "--last", type=int, metavar="N", help="only the last N records")
     args = parser.parse_args()
 
-    files = sorted(args.path.glob("*.jsonl")) if args.path.is_dir() else [args.path]
-    if not files or not files[0].is_file():
-        print(f"No .jsonl logs in {args.path}", file=sys.stderr)
-        return 1
-
-    def wanted(record):
-        return (
-            LEVELS[record["level"]] >= LEVELS[args.level]
-            and (not args.channel or record["channel"] in args.channel.split(","))
-            and (not args.source or record["source"] in args.source.split(","))
-            and (not args.trace or record.get("trace") == args.trace)
-            and (not args.event or args.event in record["event"])
+    try:
+        records = read_logs(
+            args.path, level=args.level, trace=args.trace, event=args.event, last=args.last,
+            channel=args.channel and args.channel.split(","),
+            source=args.source and args.source.split(","),
         )
-
-    records = []
-    for file in files:
-        with open(file, encoding="utf-8", errors="replace") as lines:
-            for line in lines:
-                try:
-                    record = json.loads(line)
-                    if wanted(record):
-                        records.append(record)
-                except (ValueError, KeyError, TypeError):
-                    continue  # half-written or foreign line
-    records.sort(key=lambda r: (r["ts"], r.get("seq", 0)))
-    if args.last is not None:
-        records = records[-args.last:] if args.last > 0 else []
+    except FileNotFoundError as error:
+        print(error, file=sys.stderr)
+        return 1
 
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(errors="replace")

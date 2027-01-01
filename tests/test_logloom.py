@@ -11,7 +11,8 @@ from tempfile import TemporaryDirectory
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
 from logloom import (ConsoleSink, DirectorySink, FileSink, LevelFilter, Loom, MemorySink, REDACTED,
-                     Redactor, Sink, StdlibHandler, VitalsSampler, options_from_env, setup, system_info)
+                     Redactor, Sink, StdlibHandler, VitalsSampler, options_from_env, read_logs, setup,
+                     system_info)
 from logloom.formatters import logfmt, text
 
 
@@ -177,6 +178,35 @@ class OutputTests(unittest.TestCase):
                                  capture_output=True, encoding="utf-8", env={**os.environ, **env})
             self.assertIn("test/user two", run.stdout, run.stderr)
             self.assertNotIn("network", run.stdout)
+
+    def test_read_logs(self):
+        with TemporaryDirectory() as folder:
+            with self.assertRaises(FileNotFoundError):
+                read_logs(folder)
+            loom = setup("app", "trace", directory=folder, console=None)
+            with loom.context(trace="t1"):
+                loom.channel("one").info("first")
+            loom.channel("two").error("second")
+            loom.channel("three").debug("third")
+            loom.close()
+            with open(Path(folder, "one.jsonl"), "a", encoding="utf-8") as file:
+                file.write('{"half\n[1]\n{"ts":1,"level":"info","channel":"a","event":"b","data":{}}\n')
+
+            def events(**filters):
+                return [record["event"] for record in read_logs(folder, **filters)]
+
+            self.assertEqual(events(), ["first", "second", "third"])
+            self.assertEqual(events(level="warning"), ["second"])
+            self.assertEqual(events(channel="one"), ["first"])
+            self.assertEqual(events(channel=["one", "three"]), ["first", "third"])
+            self.assertEqual(events(source="other"), [])
+            self.assertEqual(events(trace="t1"), ["first"])
+            self.assertEqual(events(event="ir"), ["first", "third"])
+            self.assertEqual(events(last=1), ["third"])
+            self.assertEqual(events(last=0), [])
+            self.assertEqual(len(read_logs(Path(folder, "two.jsonl"))), 1)
+            with self.assertRaises(ValueError):
+                read_logs(folder, level="off")
 
     def test_rotation(self):
         with TemporaryDirectory() as folder:

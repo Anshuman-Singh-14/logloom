@@ -22,7 +22,7 @@ logloom sorts what your program does into **channels** such as `network`, `user`
 ### Python
 
 ```bash
-pip install "logloom @ git+https://github.com/Anshuman-Singh-14/logloom@v1.0.0"
+pip install "logloom @ git+https://github.com/Anshuman-Singh-14/logloom@v1.1.0"
 ```
 
 Use `logloom[vitals] @ …` to include [psutil](https://pypi.org/project/psutil/), which adds CPU, memory and battery to the vitals.
@@ -126,6 +126,15 @@ The viewer merges all `.jsonl` files in a folder by time:
 python -m logloom logs --level warning
 python -m logloom logs --channel network,user --last 50
 python -m logloom logs --trace a1b2c3
+```
+
+In a program, `read_logs` takes the same filters and returns the records, oldest first:
+
+```python
+from logloom import read_logs
+
+for record in read_logs("logs", level="warning", channel=["network", "user"], last=50):
+    print(record["ts"], record["event"])
 ```
 
 ## Record format

@@ -1,4 +1,4 @@
-/*! logloom 1.0.0 | MIT | Structured logging for browsers, extensions and Node.
+/*! logloom 1.1.0 | MIT | Structured logging for browsers, extensions and Node.
  *
  * Works as a classic script, a content script, importScripts() or require().
  * Everything is on the global `Logloom` object. Records have the same shape as
@@ -7,7 +7,7 @@
 (function (root) {
   "use strict";
 
-  const VERSION = "1.0.0";
+  const VERSION = "1.1.0";
   const LEVELS = { trace: 5, debug: 10, info: 20, warning: 30, error: 40, critical: 50, off: 100 };
   const REDACTED = "[REDACTED]";
   const SENSITIVE_NAMES = [
